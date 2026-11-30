@@ -1,4 +1,3 @@
-
 [app]
 
 title = JobRadar
@@ -15,10 +14,13 @@ orientation = portrait
 fullscreen = 0
 
 android.permissions = INTERNET
-android.api = 35
+android.api = 36
 android.minapi = 24
+android.ndk = 29
+android.archs = arm64-v8a, armeabi-v7a
 
-# Aceitar automaticamente as licenças Android
+p4a.branch = develop
+
 android.accept_sdk_license = True
 
 [buildozer]

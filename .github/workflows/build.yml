@@ -44,7 +44,30 @@ jobs:
 
       - name: Build APK
         run: |
-          buildozer -v android debug
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
+
+      - name: Collect diagnostic logs
+        if: always()
+        run: |
+          mkdir -p diagnostic-logs
+          cp build.log diagnostic-logs/ 2>/dev/null || true
+          cp buildozer.spec diagnostic-logs/ 2>/dev/null || true
+
+          if [ -d .buildozer ]; then
+            find .buildozer -type f \
+              \( -name "*.log" -o -name "*error*" \) \
+              -exec cp --parents {} diagnostic-logs/ \; \
+              2>/dev/null || true
+          fi
+
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JobRadar-Diagnostics
+          path: diagnostic-logs/
+          retention-days: 7
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

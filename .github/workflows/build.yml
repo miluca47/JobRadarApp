@@ -1,4 +1,3 @@
-
 name: Build JobRadar APK
 
 on:
@@ -18,7 +17,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.14"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -40,7 +39,8 @@ jobs:
       - name: Install Buildozer
         run: |
           pip install --upgrade pip
-          pip install buildozer cython==0.29.36
+          pip install git+https://github.com/kivy/buildozer
+          pip install legacy-cgi setuptools cython==0.29.34
 
       - name: Build APK
         run: |

@@ -121,9 +121,25 @@ class JobRoot(BoxLayout):
             daemon=True
         ).start()
 
-    def pesquisa_thread(self, termo):
+     pesquisa_thread(self, termo):
+         def pesquisa_thread(self, termo):
+        import logging
+
+        def apresentar_resultados(dt):
+            try:
+                self.mostrar(items, termo)
+            except Exception:
+                logging.exception(
+                    "JOBRADAR: falha ao apresentar resultados"
+                )
+                self.status = (
+                    "Não foi possível apresentar os resultados. "
+                    "Tenta novamente."
+                )
+
         try:
             query = urllib.parse.quote(termo)
+
             url = (
                 "https://news.google.com/rss/search?q="
                 + query
@@ -133,6 +149,81 @@ class JobRoot(BoxLayout):
             req = urllib.request.Request(
                 url,
                 headers={"User-Agent": "Mozilla/5.0"}
+            )
+
+            limite = 2 * 1024 * 1024
+
+            with urllib.request.urlopen(
+                req,
+                timeout=25
+            ) as resposta:
+                xml = resposta.read(limite + 1)
+
+            if len(xml) > limite:
+                raise ValueError(
+                    "A resposta da fonte excedeu "
+                    "o limite de tamanho."
+                )
+
+            raiz = ET.fromstring(xml)
+
+            if (
+                raiz.tag != "rss"
+                or raiz.find("channel") is None
+            ):
+                raise ValueError(
+                    "A fonte não devolveu um RSS compatível."
+                )
+
+            items = []
+            vistos = set()
+
+            for item in raiz.findall("./channel/item"):
+                titulo = item.findtext(
+                    "title", ""
+                ).strip()
+
+                link = item.findtext(
+                    "link", ""
+                ).strip()
+
+                if (
+                    titulo
+                    and link.startswith(
+                        ("https://", "http://")
+                    )
+                    and link not in vistos
+                ):
+                    items.append(
+                        (titulo[:500], link)
+                    )
+                    vistos.add(link)
+
+                if len(items) >= 50:
+                    break
+
+            Clock.schedule_once(
+                apresentar_resultados,
+                0
+            )
+
+        except Exception as erro:
+            logging.exception(
+                "JOBRADAR: falha na pesquisa"
+            )
+
+            mensagem = (
+                "Não foi possível pesquisar "
+                f"({type(erro).__name__}): {erro}"
+            )
+
+            Clock.schedule_once(
+                lambda dt, msg=mensagem: setattr(
+                    self,
+                    "status",
+                    msg
+                ),
+                0
             )
 
             with urllib.request.urlopen(req, timeout=25) as r:
